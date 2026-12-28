@@ -1,33 +1,13 @@
-# BOB Crypto Tools 4.0 — Pubblicazione gratuita
-## 1. Repository separato
-Apri https://github.com/new dopo aver effettuato l'accesso a GaliBank.
-- Repository name: BOB-Crypto-Tools-Web
-- Description: Free read-only multichain crypto tools for the GaliBank community — Public Web Beta.
-- Visibility: Public (solo versione web)
-- Add README: No (è già qui)
-- .gitignore e License: lascia vuoti, eventuale licenza da decidere separatamente.
-Crea il repository. Il progetto BOB-Crypto-Tools-iOS deve rimanere privato.
-Estrai lo ZIP sul PC. Su GitHub usa uploading an existing file / Add file > Upload files; trascina i file CONTENUTI nella cartella estratta (inclusa assets/ e tests/), non lo ZIP. Commit: Publish BOB Crypto Tools 4.0 web beta. Verifica index.html alla radice.
-## 2. Attiva Pages
-Repository Settings > Pages > Build and deployment. Source: Deploy from a branch. Branch: main, / (root). Save. Nessuna configurazione di GitHub Actions a pagamento necessaria. Attendi che GitHub confermi il deployment e prova il suo URL .github.io.
-## 3. Verifica il dominio prima di collegarlo
-Nelle impostazioni dell'account GaliBank, Pages, verifica bob.galibankonline.org (o il dominio genitore). GitHub mostra un record DNS TXT dedicato: copia ESATTAMENTE nome e valore mostrati, senza inventarli. Nel provider DNS aggiungi il TXT, attendi propagazione, poi completa Verify su GitHub.
-Nelle impostazioni Pages del nuovo repository, Custom domain: bob.galibankonline.org, Save.
-Dopo che il dominio è impostato su GitHub, nel pannello DNS Wix (se gestisce i DNS del dominio) aggiungi un record:
-- Tipo: CNAME
-- Nome host: bob (Wix può mostrare bob.galibankonline.org)
-- Valore: galibank.github.io
-Non inserire https:// né il nome del repository. Non modificare www, radice, record MX, SPF, DKIM o altri record. Se bob ha già un record, fermati e verifica prima di sostituirlo. Se Wix non gestisce i DNS, usa il provider autorevole.
-Attendi che Pages confermi DNS e certficato, poi seleziona Enforce HTTPS. Non ignorare avvisi TLS.
-## 4. Collaudo PRIMA dell'annuncio
-Apri https://bob.galibankonline.org in navigazione privata/da un dispositivo senza accesso GitHub.
-- Verifica Home, Markets, refresh, BSC/SOL e prezzo aggiornato; controlla i timestamp.
-- Prova Wallets con soli indirizzi pubblici e confronta con gli explorer.
-- Verifica Scanner con le scorciatoie NAT9481; controlla eventuali errori CORS/rate limit.
-- Testa installazione iPhone: Safari > Condividi > Aggiungi alla schermata Home (Apri come app web, se disponibile).
-- Android: menu Chrome > Installa app/Aggiungi alla schermata Home.
-- Apri dall'icona e verifica riavvio/offline: l'interfaccia può restare disponibile, non le quotazioni.
-Non annunciare un URL o QR prima che HTTPS e queste verifiche siano completate.
-## Costi
-GitHub Free + GitHub Pages per questo progetto informativo gratuito: nessun nuovo abbonamento scelto. Il dominio Wix è quello già esistente; non acquistare nuovi domini o servizi.
-I provider di dati gratuiti hanno limiti e possono cambiare policy. Non configurare piani a pagamento.
+# BOB 4.1 Web — aggiornamento del sito esistente
+
+Non creare un repository nuovo, non modificare DNS o GitHub Pages, non attivare piani a pagamento. Il sito 4.0 rimane online fino al tuo commit.
+
+1. Apri https://github.com/GaliBank/BOB-Crypto-Tools-Web. Conserva uno ZIP della versione 4.0 (Code > Download ZIP) o annota il commit attuale. Se trovi modifiche successive alla 4.0, confrontale prima di sostituire i file.
+2. Estrai questo ZIP in una cartella separata. In GitHub scegli Add file > Upload files; trascina i file e le cartelle contenuti nello ZIP, non lo ZIP stesso né la cartella che lo contiene.
+3. Controlla che index.html, app.js, core.js, api.js, styles.css, sw.js, manifest.webmanifest siano nella radice; gli assets nella cartella assets, i test nella cartella tests. Lascia .nojekyll e CNAME esistenti (il file CNAME fornito contiene bob.galibankonline.org). Non caricare file iOS, chiavi o bot.
+4. Commit: BOB Crypto Tools 4.1 - Public Web Beta. Attendi che il deployment Pages abbia esito positivo. Lascia Enforce HTTPS attivo.
+5. Visita https://bob.galibankonline.org/ e verifica 4.1. Se non appare subito, ricarica e chiudi/riapri la Web App; il service worker si aggiorna automaticamente quando il browser lo controlla. Non cancellare i dati del sito o disinstallare l'app per forzare l'aggiornamento: perderesti i dati locali. La reinstallazione non dovrebbe essere necessaria.
+6. Verifica le cinque schermate, prezzi BSC/SOL, spread, calcolatrice, refresh, preferiti, lingua, scanner e wallet salvati dalla 4.0. Effettua due refresh distanziati di almeno un minuto per verificare lo storico. Verifica anche offline e ritorno online. Non condividere indirizzi privati o seed phrase.
+7. Testa la Web App installata sul tuo iPhone e in un browser desktop. Verifica che il dominio, HTTPS e PWA siano regolari e che i fornitori rispondano. I test automatizzati hanno usato risposte simulate, non i prezzi reali. Se qualcosa non funziona, non annunciare la 4.1: ripristina il precedente commit preservando il CNAME.
+
+Costi: nessun server, abbonamento, API key o acquisto in-app aggiunti. GitHub Pages sul repository pubblico nell'ambito dei suoi limiti, e dominio esistente (eventuale costo di rinnovo invariato). Nessun workflow nuovo da attivare. I provider pubblici possono limitare le richieste.

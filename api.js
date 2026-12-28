@@ -73,12 +73,12 @@ const BobAPI=(()=>{
  async function scanPools(c,a){
   try{
    const r=await fetchJSON('https://api.dexscreener.com/token-pairs/v1/'+c+'/'+a);
-   const p=r.filter(p=>p.chainId===c&&valid(c,p.pairAddress)&&(match(c,p.baseToken?.address,a)||match(c,p.quoteToken?.address,a))).map(p=>({name:(p.baseToken?.symbol||'?')+' / '+(p.quoteToken?.symbol||'?'),dex:p.dexId||'DEX',price:match(c,p.baseToken?.address,a)?num(p.priceUsd):null,liquidity:num(p.liquidity?.usd),url:poolLink(c,p.pairAddress)}));
+   const p=r.filter(p=>p.chainId===c&&valid(c,p.pairAddress)&&(match(c,p.baseToken?.address,a)||match(c,p.quoteToken?.address,a))).map(p=>({name:(p.baseToken?.symbol||'?')+' / '+(p.quoteToken?.symbol||'?'),dex:p.dexId||'DEX',price:match(c,p.baseToken?.address,a)?num(p.priceUsd):null,liquidity:num(p.liquidity?.usd),volume:num(p.volume?.h24),url:poolLink(c,p.pairAddress)}));
    if(p.length)return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'DEX Screener'};
   }catch{}
   const r=await fetchJSON('https://api.geckoterminal.com/api/v2/networks/'+c+'/tokens/'+a+'/pools');
   if(!Array.isArray(r.data))throw Error('Unsupported response');
-  const p=r.data.filter(p=>valid(c,p.attributes?.address)&&(match(c,related(p,'base_token'),a)||match(c,related(p,'quote_token'),a))).map(p=>({name:p.attributes.name||'Pool',dex:'GeckoTerminal',price:num(p.attributes[match(c,related(p,'base_token'),a)?'base_token_price_usd':'quote_token_price_usd']),liquidity:num(p.attributes.reserve_in_usd),url:poolLink(c,p.attributes.address,'GeckoTerminal')}));
+  const p=r.data.filter(p=>valid(c,p.attributes?.address)&&(match(c,related(p,'base_token'),a)||match(c,related(p,'quote_token'),a))).map(p=>({name:p.attributes.name||'Pool',dex:'GeckoTerminal',price:num(p.attributes[match(c,related(p,'base_token'),a)?'base_token_price_usd':'quote_token_price_usd']),liquidity:num(p.attributes.reserve_in_usd),volume:num(p.attributes.volume_usd?.h24),url:poolLink(c,p.attributes.address,'GeckoTerminal')}));
   return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'GeckoTerminal'};
  }
  async function scan(c,a){if(!valid(c,a))throw Error('Enter a valid token address');const [meta,pools]=await Promise.allSettled([supply(c,a),scanPools(c,a)]);return {c,a,meta:meta.status==='fulfilled'?meta.value:null,pools:pools.status==='fulfilled'?pools.value:null}}

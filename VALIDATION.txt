@@ -1,7 +1,6 @@
-BOB Crypto Tools 4.0 — Public Web Beta
-- JS syntax checks: PASS (api.js, app.js, sw.js)
-- Node API mock tests: PASS (4 tests)
-- Native 4.0 public chain/pool configuration reused; original BOB icon and art reused.
-- No live deployment performed; domain not configured.
-- Real-browser end-to-end rendering and PWA installation not verified: local Chromium executable unavailable.
-- Live API/CORS on HTTPS hosting still needs validation. Test data never included in rendered app.
+BOB Crypto Tools 4.1 Web — Validation
+PASS: node --test tests/*.test.cjs (9/9; mocked API and DOM, core, migration and flows).
+PASS: JavaScript syntax, manifest/assets and ZIP checks.
+NOT RUN: Playwright real browser test (Chromium executable not available here).
+NOT VERIFIED: actual device visual layout, live API CORS/uptime, PWA service worker on real browser, GitHub Pages deployment.
+No paid service, live deployment, credentials or blockchain transactions used.

@@ -1,27 +1,25 @@
-# BOB Crypto Tools 4.0 — Public Web Beta
+# BOB Crypto Tools 4.1 — Public Web Beta
 
-A free, static, installable web edition of GaliBank's read-only iPhone application. English interface, original BOB artwork and icon. Responsive for mobile and desktop. No account, payment, wallet connection, signature, trading or blockchain transaction.
+Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, Android and desktop. No account, payments, wallet connection, signing, analytics or blockchain transactions.
 
-## Functions
-- NAT9481 on BNB Smart Chain and Solana; configured pool quotes, liquidity and 24h volume; DEX Screener with GeckoTerminal fallback.
-- BTC, ETH, BNB and SOL via CoinGecko.
-- Local price snapshots, one per minute per chain, recorded only after successful requests.
-- Up to 10 public wallet addresses; manual balance and NAT9481 checks with PublicNode. Exact integer arithmetic, local change log.
-- Read-only token scanner for both chains; supply, decimals and up to eight matched pools. Not an audit, and does not determine token safety.
-- BOB Hub: support, privacy, help and local data controls.
-- PWA manifest plus local application-shell service worker. Market and blockchain data require internet; API requests are not cached by the service worker.
+## What's new in 4.1
+- Existing BOB artwork and dark responsive interface; cross-chain spread on Home and Markets.
+- Decimal display for very small USD quotes, up to 6 significant digits below $1.
+- English/Italian switch and optional refresh every two minutes while visible; no background service.
+- NAT9481 calculator using the latest successful quote (at most five minutes old).
+- Locally observed USD and percentage price history (1h, 24h, 7d, all; at most 10,080 observations).
+- Major coin favorites (BTC, ETH, BNB, SOL); up to 20 scanner token favorites.
+- Up to 10 public BSC/Solana wallet addresses, local labels, exact balances, last balance change log and indicative NAT valuation.
+- Scanner with token supply, decimals, tracked pool liquidity and 24h volume; not a security audit.
+- Community links and local data controls.
 
-## Hosting
-Serve these static files over HTTPS. No npm installation, server, build command, paid API plan, secret, API key or GitHub Actions runner required. GitHub Pages Free supports a public repository and a custom domain within service limits. This is a free informational showcase, not a commerce site.
+Quotes are provided by public DEX Screener/GeckoTerminal and CoinGecko endpoints, on-chain lookups by PublicNode RPC. No API key, server, paid plan or npm dependencies. Public provider limits apply. Market data is not an executable quote, and the spread excludes fees/slippage/bridge costs. Quote age is measured from retrieval, not guaranteed provider freshness. Local history is not exchange candle history. Exact on-chain balances use integer arithmetic; monetary estimates are approximate. No background monitoring.
 
-Read SETUP_IT.md for the intended separate repository and custom domain. Do not copy iOS signing credentials, other bot files, or private repository contents into it. No CNAME is included by design: configure and verify the domain in GitHub first.
+## Deploy
+See SETUP_IT.md. This package preserves CNAME bob.galibankonline.org, the PWA identity, local storage keys and original icon. Keep the existing repository and domain; no DNS modifications. Update all files together. No actual deployment was performed in preparing this version.
 
-## Local check
-With Python installed, run `python -m http.server 8000` from this folder, then open `http://localhost:8000`. Do not open index.html as file:// for a PWA test.
-If Node.js is already installed: `node --test tests/api.test.cjs`. No dependencies required.
-The mock tests verify request parsing, fallback, exact arithmetic and error handling. They do not prove live API CORS compatibility, actual PWA installation or provider uptime.
+## Test
+`node --test tests/*.test.cjs` (9 tests, no dependencies). This includes mocked API/data, core math, and a mocked DOM flow including 4.0 data migration. Not a real browser or live API test. Optional `node tests/ui-smoke.cjs` requires Playwright and a working Chromium executable (`CHROMIUM_PATH` or installed Playwright browser). Before announcing, check on real iPhone Safari / installed PWA and desktop, including service worker update, CORS and live sources.
 
-## Privacy and limitations
-The browser calls public APIs directly, without cookies or a GaliBank server. Market providers and RPC services can rate limit requests or reject browser-origin traffic. Address checks transmit public addresses and normal network metadata to PublicNode. Prices are indicative, not executable quotes; screenshots and local chart points are not financial advice.
-No authentication or background monitoring is provided. Data on this device is separate from the native iOS app; browser storage can be cleared or evicted. The user can delete local data in BOB Hub.
-Support: info@galibankonline.org.
+## Privacy
+Addresses, labels, favorites, balance snapshots, balance change logs and price history are kept in local browser storage, separately from the native iOS app. RPC requests transmit the public address; API providers receive normal network metadata. Browser storage can be evicted. Never submit private keys or recovery phrases. Local data can be cleared in BOB Hub. Support: info@galibankonline.org.
