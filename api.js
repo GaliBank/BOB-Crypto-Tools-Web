@@ -193,7 +193,7 @@ const BobAPI=(()=>{
    let b;try{b=await r.json()}catch{throw Error('provider_unavailable')}
    if(!r.ok||!b.ok)throw Error(typeof b.code==='string'?b.code:'provider_unavailable');
    const q=b.result;if(!q||q.version!==1||q.chain!=='bsc'||!match('bsc',q.address,a)||!['danger','warning','safe','not_tested'].includes(q.verdict)||!Array.isArray(q.flags)||!q.flags.length||q.flags.length>100||!Number.isFinite(q.fetchedAt))throw Error('invalid_response');
-   const flags=q.flags.map(f=>{if(!f||typeof f.key!=='string'||typeof f.label!=='string')throw Error('invalid_response');return {...f,status:['danger','warning','info','notice','safe','unknown'].includes(f.status)?f.status:'unknown'}});
+   const flags=q.flags.map(f=>{if(!f||typeof f.key!=='string'||typeof f.label!=='string')throw Error('invalid_response');return {...f,status:['danger','warning','info','notice','safe','unknown','neutralized'].includes(f.status)?f.status:'unknown'}});
    return {...q,flags,cached:b.cached===true};
   }finally{clearTimeout(timer)}
  }
