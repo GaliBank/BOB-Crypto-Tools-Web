@@ -77,7 +77,13 @@ const BobAPI=(()=>{
  const completeness=p=>p?1+Number(p.liquidity!==null)+Number(p.volume!==null):0;
  const choose=(...ps)=>ps.filter(Boolean).sort((a,b)=>completeness(b)-completeness(a))[0]||null;
  function fromLists(spec,d,g){return choose(...dexRows(d).map(p=>dexPool(p,spec)),...geckoRows(g).map(p=>geckoPool(p,spec)))}
- async function quote(c){
+ let solQuotePending=null;
+ function quote(c){
+  if(c!=='solana')return fetchQuote(c);
+  if(!solQuotePending)solQuotePending=fetchQuote(c).finally(()=>{solQuotePending=null});
+  return solQuotePending;
+ }
+ async function fetchQuote(c){
   if(!CHAINS[c])throw Error('Unsupported chain');
   const specs=POOLS.filter(p=>p.c===c),a=CHAINS[c].contract;
   // Token-pool discovery is independent of the exact-pair endpoint. Both sources
@@ -117,10 +123,41 @@ const BobAPI=(()=>{
    const [s,d]=await Promise.all([rpc(c,'eth_call',[{to:a,data:'0x18160ddd'},'latest']),rpc(c,'eth_call',[{to:a,data:'0x313ce567'},'latest'])]);
    const decimals=Number(uint(d));return {supply:units(s,decimals),decimals};
   }
-  const r=(await rpc(c,'getTokenSupply',[a,{commitment:'confirmed'}])).value;
-  return {supply:units(r.amount,r.decimals),decimals:r.decimals};
+  const sources=[[CHAINS.solana.rpc,'PublicNode'],[CHAINS.solana.rpcFallback,'Solana mainnet'],['https://solana.api.onfinality.io/public','OnFinality']];
+  const programs=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+  for(const [endpoint,source] of sources){
+   for(const method of ['getTokenSupply','getAccountInfo']){
+    let response;
+    const options=method==='getAccountInfo'?{encoding:'jsonParsed',commitment:'finalized'}:{commitment:'finalized'};
+    try{response=await fetchJSON(endpoint,{jsonrpc:'2.0',id:1,method,params:[a,options]})}catch{break}
+    if(response?.error||!response?.result?.value)continue;
+    const v=response.result.value;
+    let amount=v.amount,decimals=v.decimals;
+    if(method==='getAccountInfo'){
+     const p=v.data?.parsed;
+     if(!programs.includes(v.owner)||p?.type!=='mint'||p.info?.isInitialized!==true)continue;
+     amount=p.info.supply;decimals=p.info.decimals;
+    }
+    if(typeof amount!=='string'||!/^\d+$/.test(amount)||!Number.isInteger(decimals)||decimals<0||decimals>255)continue;
+    return {supply:units(amount,decimals),decimals,source,method,date:Date.now(),slot:Number.isSafeInteger(response.result.context?.slot)?response.result.context.slot:null};
+   }
+  }
+  throw Error('Solana mint unavailable');
  }
- async function scanPools(c,a){
+ async function scanPools(c,a,previous=[]){
+  if(c==='solana'&&match(c,a,CHAINS.solana.contract)){
+   const now=Date.now(),specs=POOLS.filter(p=>p.c==='solana');
+   const recent=specs.map(s=>previous.find(p=>p.id===s.id&&p.address===s.address&&p.c===s.c&&p.price>0&&Number.isFinite(p.date)&&now-p.date>=0&&now-p.date<=300000)).filter(Boolean);
+   let q=null;
+   const reuse=recent.length===specs.length&&recent.every(p=>now-p.date<=30000);
+   if(!reuse)try{q=await quote(c)}catch{}
+   const pools=specs.map(s=>{
+    const fresh=q?.pools?.find(p=>p.id===s.id&&p.price>0),p=fresh||recent.find(p=>p.id===s.id&&Date.now()-p.date<=300000);
+    return p?{...p,cached:!fresh,name:'NAT9481 / SOL',dex:p.label+' · '+p.source}:null;
+   }).filter(Boolean);
+   if(!pools.length)throw Error('No matching pool quote');
+   return {expected:specs.length,pools,source:[...new Set(pools.map(p=>p.source))].join(' / ')};
+  }
   if(match(c,a,CHAINS[c].contract)){
    const q=await quote(c);
    return {expected:q.expected,pools:q.pools.filter(p=>p.price>0).map(p=>({...p,name:'NAT9481 / '+(c==='bsc'?'WBNB':'SOL'),dex:p.label+' · '+p.source})),source:[...new Set(q.pools.filter(p=>p.price>0).map(p=>p.source))].join(' / ')};
@@ -135,7 +172,7 @@ const BobAPI=(()=>{
   const p=r.data.filter(p=>valid(c,p.attributes?.address)&&(match(c,related(p,'base_token'),a)||match(c,related(p,'quote_token'),a))).map(p=>({name:p.attributes.name||'Pool',dex:'GeckoTerminal',price:num(p.attributes[match(c,related(p,'base_token'),a)?'base_token_price_usd':'quote_token_price_usd']),liquidity:num(p.attributes.reserve_in_usd),volume:num(p.attributes.volume_usd?.h24),url:poolLink(c,p.attributes.address,'GeckoTerminal')}));
   return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'GeckoTerminal'};
  }
- async function scan(c,a){if(!valid(c,a))throw Error('Enter a valid token address');const [meta,pools]=await Promise.allSettled([supply(c,a),scanPools(c,a)]);return {c,a,meta:meta.status==='fulfilled'?meta.value:null,pools:pools.status==='fulfilled'?pools.value:null}}
+ async function scan(c,a,previous=[]){if(!valid(c,a))throw Error('Enter a valid token address');const [meta,pools]=await Promise.allSettled([supply(c,a),scanPools(c,a,previous)]);return {c,a,meta:meta.status==='fulfilled'?meta.value:null,pools:pools.status==='fulfilled'?pools.value:null}}
  // Read-only ownership getters at one block; no inference about other privileges.
  const decodeOwner=v=>typeof v==='string'&&/^0x0{24}[0-9a-f]{40}$/i.test(v)?'0x'+v.slice(-40).toLowerCase():null;
  async function ownership(a){
