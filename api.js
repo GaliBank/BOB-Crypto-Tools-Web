@@ -118,11 +118,25 @@ const BobAPI=(()=>{
   let sum=0n;for(const account of accounts.value){const t=account?.account?.data?.parsed?.info?.tokenAmount;if(t?.decimals!==chain.decimals)throw Error('Unexpected token decimals');sum+=uint(t.amount)}
   return {nat:units(sum,chain.decimals),native:units(coin.value,9),date:Date.now()};
  }
+
+ // Fixed, read-only Helius gateway: NAT9481 Solana only. Never expose a key.
+ const heliusSupplyEndpoint='https://bob-solana-432.silent-shadow-2b1d.workers.dev/v1/supply';
+ async function heliusSupply(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),23000);
+  try{
+   const r=await fetch(heliusSupplyEndpoint,{method:'GET',headers:{Accept:'application/json'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
+   if(!r.ok)throw Error('Helius Worker unavailable');
+   const v=await r.json();
+   if(v?.ok!==true||v.mint!==CHAINS.solana.contract||typeof v.amount!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(v.amount)||BigInt(v.amount)>18446744073709551615n||v.decimals!==5||!Number.isSafeInteger(v.slot)||v.slot<0||!Number.isSafeInteger(v.fetchedAt)||v.fetchedAt<=0)throw Error('Invalid Helius supply');
+   return {supply:units(v.amount,v.decimals),decimals:v.decimals,source:'Helius via BOB Worker',method:'getTokenSupply',date:v.fetchedAt,slot:v.slot};
+  }finally{clearTimeout(timer)}
+ }
  async function supply(c,a){
   if(c==='bsc'){
    const [s,d]=await Promise.all([rpc(c,'eth_call',[{to:a,data:'0x18160ddd'},'latest']),rpc(c,'eth_call',[{to:a,data:'0x313ce567'},'latest'])]);
    const decimals=Number(uint(d));return {supply:units(s,decimals),decimals};
   }
+  if(match('solana',a,CHAINS.solana.contract))try{return await heliusSupply()}catch{}
   const sources=[[CHAINS.solana.rpc,'PublicNode'],[CHAINS.solana.rpcFallback,'Solana mainnet'],['https://solana.api.onfinality.io/public','OnFinality']];
   const programs=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
   for(const [endpoint,source] of sources){
