@@ -1,8 +1,12 @@
-# BOB Crypto Tools 4.2 — Public Web Beta
+# BOB Crypto Tools 4.3 — Security Edition
 
 Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, Android and desktop. No account, payment, wallet connection, signing, analytics or blockchain transactions.
 
 ## What's new
+- Optional Tok(In) by Dedaub summary for BSC, separate independent owner/getOwner read at one block; original provider flags never overwritten.
+- Solana scanner remains metadata/pools only. Backend security is off until properly configured and public usage is confirmed. No secret in frontend.
+- Existing 4.2 functionality:
+
 - Original 4.1 artwork, colors, navigation, English/Italian interface and local data retained.
 - Home and Markets: three explicitly tracked NAT9481 pools with individually validated USD token price, liquidity, 24-hour volume, provider, retrieval time and pool links.
 - Combined liquidity and volume sum the distinct tracked pools. A count of reporting pools makes partial totals explicit; missing data is not zero.
@@ -10,7 +14,7 @@ Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, 
 - Public DEX Screener and GeckoTerminal token-pool discovery, independent exact-pool fallbacks, and both pair-token addresses checked. Primary/fallback public BSC and Solana read-only RPC for wallet and supply queries.
 - Scanner shows tracked NAT pools with the same validated data source logic; generic token scanning remains available.
 - BTC, ETH, BNB and SOL CoinGecko quotes; wallet management, favorites, chart, language and automatic refresh retained. OKX Web3 links for both chains in BOB hub.
-- Service worker/cache version updated to 4.2, preserving the existing PWA identity, domain and local-storage namespace.
+- Service worker/cache version updated to 4.3, preserving the existing PWA identity, domain and local-storage namespace.
 
 ## Tracked pools
 | Pool | Address |
@@ -22,10 +26,10 @@ Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, 
 No hard-coded quotes. Retrieval timestamps are not guaranteed provider quote timestamps. Public APIs may throttle or fail. The dashboard hides expired quotes after five minutes and uses no invented replacement values. Quotes are indicative, not executable, and spread excludes trading and bridge costs. Local price history is not exchange candle history. Exact on-chain balances use integer arithmetic; monetary estimates are approximate. No background monitoring.
 
 ## Deploy
-See SETUP_IT.md. CNAME remains bob.galibankonline.org. Keep the existing repository and domain; update all files together. No deployment was performed during preparation.
+See README_SETUP_IT.md in the ZIP root and SETUP_IT.md. CNAME remains bob.galibankonline.org. Keep the existing repository and domain; update all files together. No deployment was performed during preparation.
 
 ## Test
-`node --test tests/*.test.cjs` — 13 tests passed using simulated responses and a mocked DOM. Optional `node tests/ui-smoke.cjs` requires Playwright and a working Chromium executable (`CHROMIUM_PATH` or installed Playwright browser). This environment's Chromium executable is unavailable; real-browser validation of 4.2 and live external API/CORS checks remain to be done after deployment. See VALIDATION.txt.
+`node --test tests/*.test.cjs` — original 13 tests passed using simulated responses and a mocked DOM. Optional `node tests/ui-smoke.cjs` requires Playwright and a working Chromium executable (`CHROMIUM_PATH` or installed Playwright browser). This environment's Chromium executable is unavailable; real-browser validation of 4.3 and live external API/CORS checks remain to be done after deployment. See VALIDATION.txt.
 
 ## Privacy
 Addresses, labels, favorites, balance snapshots, balance change logs and price history stay in local browser storage, separately from the native iOS app. RPC requests transmit the public address; API providers receive normal network metadata. Browser storage can be evicted. Never submit private keys or recovery phrases. Local data can be cleared in BOB Hub. Support: info@galibankonline.org.

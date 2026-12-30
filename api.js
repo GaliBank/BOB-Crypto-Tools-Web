@@ -136,6 +136,31 @@ const BobAPI=(()=>{
   return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'GeckoTerminal'};
  }
  async function scan(c,a){if(!valid(c,a))throw Error('Enter a valid token address');const [meta,pools]=await Promise.allSettled([supply(c,a),scanPools(c,a)]);return {c,a,meta:meta.status==='fulfilled'?meta.value:null,pools:pools.status==='fulfilled'?pools.value:null}}
- return {CHAINS,POOLS,coins,match,valid,units,quote,majors,wallet,scan,explorer};
+ // Read-only ownership getters at one block; no inference about other privileges.
+ const decodeOwner=v=>typeof v==='string'&&/^0x0{24}[0-9a-f]{40}$/i.test(v)?'0x'+v.slice(-40).toLowerCase():null;
+ async function ownership(a){
+  if(!valid('bsc',a))throw Error('invalid_address');
+  const block=await rpc('bsc','eth_blockNumber',[]);if(typeof block!=='string'||!/^0x[0-9a-f]+$/i.test(block))throw Error('invalid_block');
+  const results=await Promise.allSettled(['0x8da5cb5b','0x893d20e8'].map(data=>rpc('bsc','eth_call',[{to:a,data},block])));
+  const values=results.map(r=>r.status==='fulfilled'?decodeOwner(r.value):null);
+  return {owner:values[0],getOwner:values[1],block:BigInt(block).toString(),date:Date.now()};
+ }
+ function securityEndpoint(base=typeof BobSecurityConfig==='undefined'?'':BobSecurityConfig.endpoint){
+  try{const u=new URL(base);if(u.protocol!=='https:'||!u.hostname.endsWith('.workers.dev')||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash)return null;return u.origin}catch{return null}
+ }
+ async function security(a,base){
+  if(!valid('bsc',a))throw Error('invalid_address');const endpoint=securityEndpoint(base);if(!endpoint)throw Error('not_configured');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+  try{
+   const r=await fetch(endpoint+'/v1/scan/'+a.toLowerCase(),{headers:{Accept:'application/json'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
+   let b;try{b=await r.json()}catch{throw Error('provider_unavailable')}
+   if(!r.ok||!b.ok)throw Error(typeof b.code==='string'?b.code:'provider_unavailable');
+   const q=b.result;if(!q||q.version!==1||q.chain!=='bsc'||!match('bsc',q.address,a)||!['danger','warning','safe','not_tested'].includes(q.verdict)||!Array.isArray(q.flags)||!q.flags.length||q.flags.length>100||!Number.isFinite(q.fetchedAt))throw Error('invalid_response');
+   const flags=q.flags.map(f=>{if(!f||typeof f.key!=='string'||typeof f.label!=='string')throw Error('invalid_response');return {...f,status:['danger','warning','info','notice','safe','unknown'].includes(f.status)?f.status:'unknown'}});
+   return {...q,flags,cached:b.cached===true};
+  }finally{clearTimeout(timer)}
+ }
+ return {CHAINS,POOLS,coins,match,valid,units,quote,majors,wallet,scan,explorer,ownership,security,securityEndpoint};
+
 })();
 if(typeof module!=='undefined')module.exports=BobAPI;

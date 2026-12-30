@@ -21,11 +21,13 @@ test('application flows with mocked DOM and API; retains 4.0 data',async()=>{
    if(id==='chart'||id==='calc-result')return root.innerHTML.includes('id="'+id+'"')?node(id):null;
    return node(id)
  },querySelectorAll:()=>[],addEventListener(){}};
- let broken=false;
+ let broken=false,securityHits=0;
  const mock={...A,
   quote:async c=>{if(broken)throw Error('offline');const pools=A.POOLS.filter(p=>p.c===c).map(p=>({...p,price:c==='bsc'?.00000000007865:.00000000007767,liquidity:2000,volume:12,change:1,url:A.explorer(c,A.CHAINS[c].contract,true),source:'Mock',date:Date.now()}));return {...pools[0],reference:pools[0].id,referenceLabel:pools[0].label,pools}},
   majors:async()=>A.coins.map(([,symbol,name])=>({symbol,name,price:123,change:1})),
   wallet:async()=>({nat:'43',native:'2',date:Date.now()}),
+  ownership:async()=>({owner:'0x'+'0'.repeat(40),getOwner:'0x'+'0'.repeat(40),block:'123',date:Date.now()}),
+  security:async()=>{securityHits++;return {verdict:'warning',flags:[{key:'mint_or_burn_function',label:'Mint / Burn',status:'warning'},{key:'has_owner_functionality',label:'Owner Privileges Mechanism',status:'info'}],canBuy:true,canSell:null,dominantPool:{buyTax:0,sellTax:0},fetchedAt:Date.now(),cached:true}},
   scan:async(c,a)=>({c,a,meta:{supply:'1000',decimals:5},pools:{source:'Mock',pools:[{name:'NAT / SOL',dex:'Mock',url:A.explorer(c,a,true),price:.00000000007767,liquidity:10,volume:2}]}})
  };
  const context={BobAPI:mock,BobCore:F,document,location,navigator:{onLine:true},
@@ -57,7 +59,8 @@ test('application flows with mocked DOM and API; retains 4.0 data',async()=>{
  set('change','wallet-chain','solana');set('input','wallet-address',A.CHAINS.solana.contract);set('input','wallet-name','Test SOL');
  events['app:submit']({target:{id:'wallet-form'},preventDefault(){}});
  await tick();assert.equal(read('watches').length,2);
- go('scanner');action('shortcut',{chain:'solana'});await tick();
+ go('scanner');action('shortcut',{chain:'bsc'});await tick();assert.equal(securityHits,0);action('security-scan');await tick();assert.equal(securityHits,1);assert.match(root.innerHTML,/Mint \/ Burn/);assert.match(root.innerHTML,/Both getters return the zero address/);assert.match(root.innerHTML,/provider flags above are unchanged/);
+ action('shortcut',{chain:'solana'});await tick();assert.match(root.innerHTML,/not Solana/);assert.doesNotMatch(root.innerHTML,/Both getters return/);assert.equal(securityHits,1);
  assert.match(root.innerHTML,/1000|1,000/);
  action('favorite');assert.equal(read('favorites')[0].a,A.CHAINS.solana.contract);
  events['language:click']();assert.equal(document.documentElement.lang,'it');

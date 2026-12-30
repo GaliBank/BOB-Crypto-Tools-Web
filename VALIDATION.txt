@@ -1,9 +1,3 @@
-BOB Crypto Tools 4.2 — 30 December 2026
-
-PASS: JavaScript syntax checks.
-PASS: node --test tests/*.test.cjs — 13 passed, 0 failed.
-Covered: three fixed pool identities and exact matching of token addresses; independent DEX/Gecko fallback; direct-pool fallback; token pair orientation; partial liquidity and volume; zero volume vs missing data; Solana CPMM reference fallback; read-only RPC fallback; public balances and supply; local 4.0/4.1 data retention; currency formatting; calculator; historical samples; language, wallet, scanner, preferences and failure flows.
-PASS: original image assets are unchanged; legacy PWA ID, local storage keys and custom domain remain unchanged.
-LIMITATION: browser smoke test could not launch because the Chromium binary was missing in this execution environment. Mobile/desktop rendering, service-worker upgrade on devices and CORS/live quotes in 4.2 must be checked after publishing.
-EXTERNAL CHECK: GeckoTerminal's indexed PancakeSwap V3 page (crawled yesterday) confirmed BSC pool/token addresses and 0.25% fee. Two Raydium pools previously returned real values in the live 4.1 scanner. Direct live API calls could not be verified in this environment. No fixture prices or liquidity values are used by the production app.
-No deployment, blockchain transactions, native iOS changes, or paid services.
+BOB 4.3 SECURITY EDITION — validation
+21 automated Node tests passed using mock API/RPC/DOM and local SQLite adapter. All 13 original tests still pass. Tests include 3 pool quote handling, local data migration, scanner flow, ownership pinned to a single block, unknown status, wrong contract and quota errors, no client credential, public mode disabled, private access, shared cache and gate, provider throttling.
+No actual Tok(In) key, Cloudflare account or live network API was used. No deployment. Chromium executable missing: real browser visual checks must be completed on published site. Wrangler runtime not present; SQLite storage logic is simulated locally.
