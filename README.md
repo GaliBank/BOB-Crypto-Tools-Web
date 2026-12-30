@@ -1,25 +1,31 @@
-# BOB Crypto Tools 4.1 — Public Web Beta
+# BOB Crypto Tools 4.2 — Public Web Beta
 
-Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, Android and desktop. No account, payments, wallet connection, signing, analytics or blockchain transactions.
+Free read-only multichain crypto tools by GaliBank. Installable PWA for iPhone, Android and desktop. No account, payment, wallet connection, signing, analytics or blockchain transactions.
 
-## What's new in 4.1
-- Existing BOB artwork and dark responsive interface; cross-chain spread on Home and Markets.
-- Decimal display for very small USD quotes, up to 6 significant digits below $1.
-- English/Italian switch and optional refresh every two minutes while visible; no background service.
-- NAT9481 calculator using the latest successful quote (at most five minutes old).
-- Locally observed USD and percentage price history (1h, 24h, 7d, all; at most 10,080 observations).
-- Major coin favorites (BTC, ETH, BNB, SOL); up to 20 scanner token favorites.
-- Up to 10 public BSC/Solana wallet addresses, local labels, exact balances, last balance change log and indicative NAT valuation.
-- Scanner with token supply, decimals, tracked pool liquidity and 24h volume; not a security audit.
-- Community links and local data controls.
+## What's new
+- Original 4.1 artwork, colors, navigation, English/Italian interface and local data retained.
+- Home and Markets: three explicitly tracked NAT9481 pools with individually validated USD token price, liquidity, 24-hour volume, provider, retrieval time and pool links.
+- Combined liquidity and volume sum the distinct tracked pools. A count of reporting pools makes partial totals explicit; missing data is not zero.
+- Reference price, calculator, wallet estimate and indicative cross-chain spread: BSC PancakeSwap V3, Solana Raydium CLMM (CPMM fallback if CLMM unavailable). Local history keeps existing observations; references may change.
+- Public DEX Screener and GeckoTerminal token-pool discovery, independent exact-pool fallbacks, and both pair-token addresses checked. Primary/fallback public BSC and Solana read-only RPC for wallet and supply queries.
+- Scanner shows tracked NAT pools with the same validated data source logic; generic token scanning remains available.
+- BTC, ETH, BNB and SOL CoinGecko quotes; wallet management, favorites, chart, language and automatic refresh retained. OKX Web3 links for both chains in BOB hub.
+- Service worker/cache version updated to 4.2, preserving the existing PWA identity, domain and local-storage namespace.
 
-Quotes are provided by public DEX Screener/GeckoTerminal and CoinGecko endpoints, on-chain lookups by PublicNode RPC. No API key, server, paid plan or npm dependencies. Public provider limits apply. Market data is not an executable quote, and the spread excludes fees/slippage/bridge costs. Quote age is measured from retrieval, not guaranteed provider freshness. Local history is not exchange candle history. Exact on-chain balances use integer arithmetic; monetary estimates are approximate. No background monitoring.
+## Tracked pools
+| Pool | Address |
+|---|---|
+| PancakeSwap V3 NAT9481/WBNB (0.25%) | `0x271ec1badb0e239fcc38b318466014c7eb7e8227` |
+| Raydium CLMM NAT9481/wSOL (0.25%) | `BQvg1mqRoyUX4cLtJTjYzfKxhgsVn7ETsgrrcJm3Qqfc` |
+| Raydium CPMM NAT9481/wSOL | `B7npMM4MAip2E6q19xzPLdf27ZM2K9zt4oVVaiD1h9Hh` |
+
+No hard-coded quotes. Retrieval timestamps are not guaranteed provider quote timestamps. Public APIs may throttle or fail. The dashboard hides expired quotes after five minutes and uses no invented replacement values. Quotes are indicative, not executable, and spread excludes trading and bridge costs. Local price history is not exchange candle history. Exact on-chain balances use integer arithmetic; monetary estimates are approximate. No background monitoring.
 
 ## Deploy
-See SETUP_IT.md. This package preserves CNAME bob.galibankonline.org, the PWA identity, local storage keys and original icon. Keep the existing repository and domain; no DNS modifications. Update all files together. No actual deployment was performed in preparing this version.
+See SETUP_IT.md. CNAME remains bob.galibankonline.org. Keep the existing repository and domain; update all files together. No deployment was performed during preparation.
 
 ## Test
-`node --test tests/*.test.cjs` (9 tests, no dependencies). This includes mocked API/data, core math, and a mocked DOM flow including 4.0 data migration. Not a real browser or live API test. Optional `node tests/ui-smoke.cjs` requires Playwright and a working Chromium executable (`CHROMIUM_PATH` or installed Playwright browser). Before announcing, check on real iPhone Safari / installed PWA and desktop, including service worker update, CORS and live sources.
+`node --test tests/*.test.cjs` — 13 tests passed using simulated responses and a mocked DOM. Optional `node tests/ui-smoke.cjs` requires Playwright and a working Chromium executable (`CHROMIUM_PATH` or installed Playwright browser). This environment's Chromium executable is unavailable; real-browser validation of 4.2 and live external API/CORS checks remain to be done after deployment. See VALIDATION.txt.
 
 ## Privacy
-Addresses, labels, favorites, balance snapshots, balance change logs and price history are kept in local browser storage, separately from the native iOS app. RPC requests transmit the public address; API providers receive normal network metadata. Browser storage can be evicted. Never submit private keys or recovery phrases. Local data can be cleared in BOB Hub. Support: info@galibankonline.org.
+Addresses, labels, favorites, balance snapshots, balance change logs and price history stay in local browser storage, separately from the native iOS app. RPC requests transmit the public address; API providers receive normal network metadata. Browser storage can be evicted. Never submit private keys or recovery phrases. Local data can be cleared in BOB Hub. Support: info@galibankonline.org.

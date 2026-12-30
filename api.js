@@ -1,9 +1,14 @@
 'use strict';
 const BobAPI=(()=>{
  const CHAINS={
-  bsc:{name:'BNB Smart Chain',short:'BSC',native:'BNB',contract:'0x87032b5ae73f494068fd5d74fb1c8e271d9c27eb',pool:'0x271ec1badb0e239fcc38b318466014c7eb7e8227',decimals:18,rpc:'https://bsc-rpc.publicnode.com',explorer:'https://bscscan.com'},
-  solana:{name:'Solana',short:'SOL',native:'SOL',contract:'9nKygEazM3b8hRRkyaTxsece2QSMyF1ejHxkJn1ku9V4',pool:'B7npMM4MAip2E6q19xzPLdf27ZM2K9zt4oVVaiD1h9Hh',decimals:5,rpc:'https://solana-rpc.publicnode.com',explorer:'https://solscan.io'}
+  bsc:{name:'BNB Smart Chain',short:'BSC',native:'BNB',contract:'0x87032b5ae73f494068fd5d74fb1c8e271d9c27eb',pool:'0x271ec1badb0e239fcc38b318466014c7eb7e8227',decimals:18,rpc:'https://bsc-rpc.publicnode.com',rpcFallback:'https://bsc-dataseed.bnbchain.org',wrapped:'0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',explorer:'https://bscscan.com'},
+  solana:{name:'Solana',short:'SOL',native:'SOL',contract:'9nKygEazM3b8hRRkyaTxsece2QSMyF1ejHxkJn1ku9V4',pool:'B7npMM4MAip2E6q19xzPLdf27ZM2K9zt4oVVaiD1h9Hh',decimals:5,rpc:'https://solana-rpc.publicnode.com',rpcFallback:'https://api.mainnet.solana.com',wrapped:'So11111111111111111111111111111111111111112',explorer:'https://solscan.io'}
  };
+ const POOLS=[
+  {id:'bsc-v3',c:'bsc',address:CHAINS.bsc.pool,label:'PancakeSwap V3',fee:'0.25%'},
+  {id:'sol-clmm',c:'solana',address:'BQvg1mqRoyUX4cLtJTjYzfKxhgsVn7ETsgrrcJm3Qqfc',label:'Raydium CLMM',fee:'0.25%'},
+  {id:'sol-cpmm',c:'solana',address:CHAINS.solana.pool,label:'Raydium CPMM',fee:null}
+ ];
  const ALPH='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
  const coins=[['bitcoin','BTC','Bitcoin'],['ethereum','ETH','Ethereum'],['binancecoin','BNB','BNB'],['solana','SOL','Solana']];
  const match=(chain,a,b)=>typeof a==='string'&&typeof b==='string'&&(chain==='bsc'?a.toLowerCase()===b.toLowerCase():a===b);
@@ -25,31 +30,76 @@ const BobAPI=(()=>{
  function units(v,d){const n=uint(v);if(!Number.isInteger(d)||d<0||d>255)throw Error('Invalid decimals');if(d===0)return n.toString();const den=10n**BigInt(d);const f=(n%den).toString().padStart(d,'0').replace(/0+$/,'');return (n/den).toString()+(f?'.'+f:'')}
  function explorer(c,a,token=false){if(!valid(c,a))throw Error('Invalid address');return CHAINS[c].explorer+(token?'/token/':c==='bsc'?'/address/':'/account/')+a}
  async function fetchJSON(url,body){
-  const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','Accept':'application/json'}:{'Accept':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-  if(!res.ok)throw Error('Provider unavailable ('+res.status+')');
-  return res.json();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8500);
+  try{
+   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','Accept':'application/json'}:{'Accept':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
+   if(!res.ok)throw Error('Provider unavailable ('+res.status+')');
+   return await res.json();
+  }finally{clearTimeout(timer)}
  }
  async function rpc(c,method,params){
-  const r=await fetchJSON(CHAINS[c].rpc,{jsonrpc:'2.0',id:1,method,params});
-  if(r.error||r.result==null)throw Error('RPC unavailable');
-  return r.result;
+  // Read only; alternate public RPC is attempted only if the first fails.
+  for(const endpoint of [CHAINS[c].rpc,CHAINS[c].rpcFallback]){
+   try{const r=await fetchJSON(endpoint,{jsonrpc:'2.0',id:1,method,params});if(r.error||r.result==null)throw Error('RPC unavailable');return r.result}catch{}
+  }
+  throw Error('RPC providers unavailable');
  }
  function poolLink(c,p,source){return source==='GeckoTerminal'?'https://www.geckoterminal.com/'+c+'/pools/'+p:'https://dexscreener.com/'+c+'/'+p}
  function related(p,field){return p?.relationships?.[field]?.data?.id?.split('_').slice(1).join('_')||''}
- async function quote(c){
-  const chain=CHAINS[c];
-  try{
-   const r=await fetchJSON('https://api.dexscreener.com/latest/dex/pairs/'+c+'/'+chain.pool);
-   const p=r.pairs?.find(p=>p.chainId===c&&match(c,p.pairAddress,chain.pool)&&match(c,p.baseToken?.address,chain.contract));
-   const price=num(p?.priceUsd);if(p&&price>0)return {c,price,liquidity:num(p.liquidity?.usd),volume:num(p.volume?.h24),change:num(p.priceChange?.h24),source:'DEX Screener',url:poolLink(c,chain.pool),date:Date.now()};
-  }catch{}
-  const r=await fetchJSON('https://api.geckoterminal.com/api/v2/networks/'+c+'/pools/'+chain.pool);
-  const p=r.data,a=p?.attributes;const base=match(c,related(p,'base_token'),chain.contract),other=match(c,related(p,'quote_token'),chain.contract);
-  const price=num(a?.[base?'base_token_price_usd':'quote_token_price_usd']);
-  if(!a||!(base||other)||!(price>0)||!match(c,a.address,chain.pool))throw Error('No matching pool quote');
-  return {c,price,liquidity:num(a.reserve_in_usd),volume:num(a.volume_usd?.h24),change:base?num(a.price_change_percentage?.h24):null,source:'GeckoTerminal',url:poolLink(c,chain.pool,'GeckoTerminal'),date:Date.now()};
+ function nonnegative(v){const n=num(v);return n!==null&&n>=0?n:null}
+ function positive(v){const n=num(v);return n!==null&&n>0?n:null}
+ function poolMatch(c,base,other,contract,wrapped){
+  return (match(c,base,contract)&&match(c,other,wrapped))||(match(c,other,contract)&&match(c,base,wrapped));
  }
- async function majors(){const r=await fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana&vs_currencies=usd&include_24hr_change=true');return coins.map(([id,symbol,name])=>({symbol,name,price:num(r[id]?.usd),change:num(r[id]?.usd_24h_change)}))}
+ function dexPool(p,spec){
+  const c=spec.c,chain=CHAINS[c],base=p?.baseToken?.address,other=p?.quoteToken?.address;
+  if(p?.chainId!==c||!match(c,p.pairAddress,spec.address)||!poolMatch(c,base,other,chain.contract,chain.wrapped))return null;
+  const isBase=match(c,base,chain.contract),baseUSD=positive(p.priceUsd),ratio=positive(p.priceNative);
+  // DEX Screener priceUsd is the base token's USD price.
+  const price=isBase?baseUSD:baseUSD!==null&&ratio!==null?positive(baseUSD/ratio):null;
+  if(price===null)return null;
+  return {...spec,price,liquidity:nonnegative(p.liquidity?.usd),volume:nonnegative(p.volume?.h24),change:isBase?num(p.priceChange?.h24):null,source:'DEX Screener',url:poolLink(c,spec.address),date:Date.now()};
+ }
+ function geckoPool(p,spec){
+  const c=spec.c,chain=CHAINS[c],a=p?.attributes,base=related(p,'base_token'),other=related(p,'quote_token');
+  if(!a||!match(c,a.address,spec.address)||!poolMatch(c,base,other,chain.contract,chain.wrapped))return null;
+  const isBase=match(c,base,chain.contract),price=positive(a[isBase?'base_token_price_usd':'quote_token_price_usd']);
+  if(price===null)return null;
+  return {...spec,price,liquidity:nonnegative(a.reserve_in_usd),volume:nonnegative(a.volume_usd?.h24),change:isBase?num(a.price_change_percentage?.h24):null,source:'GeckoTerminal',url:poolLink(c,spec.address,'GeckoTerminal'),date:Date.now()};
+ }
+ const dexTokenURL=(c,a)=>'https://api.dexscreener.com/token-pairs/v1/'+c+'/'+a;
+ const geckoTokenURL=(c,a)=>'https://api.geckoterminal.com/api/v2/networks/'+c+'/tokens/'+a+'/pools';
+ const dexDirectURL=(c,a)=>'https://api.dexscreener.com/latest/dex/pairs/'+c+'/'+a;
+ const geckoDirectURL=(c,a)=>'https://api.geckoterminal.com/api/v2/networks/'+c+'/pools/'+a;
+ const get=async url=>{try{return await fetchJSON(url)}catch{return null}};
+ const dexRows=r=>Array.isArray(r)?r:Array.isArray(r?.pairs)?r.pairs:[];
+ const geckoRows=r=>Array.isArray(r?.data)?r.data:r?.data?[r.data]:[];
+ const completeness=p=>p?1+Number(p.liquidity!==null)+Number(p.volume!==null):0;
+ const choose=(...ps)=>ps.filter(Boolean).sort((a,b)=>completeness(b)-completeness(a))[0]||null;
+ function fromLists(spec,d,g){return choose(...dexRows(d).map(p=>dexPool(p,spec)),...geckoRows(g).map(p=>geckoPool(p,spec)))}
+ async function quote(c){
+  if(!CHAINS[c])throw Error('Unsupported chain');
+  const specs=POOLS.filter(p=>p.c===c),a=CHAINS[c].contract;
+  // Token-pool discovery is independent of the exact-pair endpoint. Both sources
+  // are queried concurrently so one can fill gaps even if the other fails.
+  const [d,g]=await Promise.all([get(dexTokenURL(c,a)),get(geckoTokenURL(c,a))]);
+  const pools=await Promise.all(specs.map(async spec=>{
+   let q=fromLists(spec,d,g);
+   if(completeness(q)<3){
+    const [dd,gg]=await Promise.all([get(dexDirectURL(c,spec.address)),get(geckoDirectURL(c,spec.address))]);
+    q=choose(q,fromLists(spec,dd,gg));
+   }
+   return q||{...spec,price:null,liquidity:null,volume:null,change:null,source:null,url:poolLink(c,spec.address,'GeckoTerminal'),date:null};
+  }));
+  // Fixed chain reference: BSC V3, Solana CLMM (CPMM only when CLMM unavailable).
+  const available=pools.filter(p=>p.price>0),ref=available[0];
+  if(!ref)throw Error('No matching pool quote');
+  const sum=key=>{const values=pools.map(p=>p[key]).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0):null};
+  return {c,price:ref.price,change:ref.change,source:ref.source,url:ref.url,date:ref.date,reference:ref.id,referenceLabel:ref.label,pools,
+   liquidity:sum('liquidity'),volume:sum('volume'),available:available.length,expected:specs.length,
+   liquidityCount:pools.filter(p=>p.liquidity!==null).length,volumeCount:pools.filter(p=>p.volume!==null).length};
+ }
+ async function majors(){const r=await fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana&vs_currencies=usd&include_24hr_change=true');return coins.map(([id,symbol,name])=>({symbol,name,price:positive(r[id]?.usd),change:num(r[id]?.usd_24h_change)}))}
  async function wallet(c,a){
   if(!valid(c,a))throw Error('Enter a valid public address');
   const chain=CHAINS[c];
@@ -71,9 +121,13 @@ const BobAPI=(()=>{
   return {supply:units(r.amount,r.decimals),decimals:r.decimals};
  }
  async function scanPools(c,a){
+  if(match(c,a,CHAINS[c].contract)){
+   const q=await quote(c);
+   return {expected:q.expected,pools:q.pools.filter(p=>p.price>0).map(p=>({...p,name:'NAT9481 / '+(c==='bsc'?'WBNB':'SOL'),dex:p.label+' · '+p.source})),source:[...new Set(q.pools.filter(p=>p.price>0).map(p=>p.source))].join(' / ')};
+  }
   try{
    const r=await fetchJSON('https://api.dexscreener.com/token-pairs/v1/'+c+'/'+a);
-   const p=r.filter(p=>p.chainId===c&&valid(c,p.pairAddress)&&(match(c,p.baseToken?.address,a)||match(c,p.quoteToken?.address,a))).map(p=>({name:(p.baseToken?.symbol||'?')+' / '+(p.quoteToken?.symbol||'?'),dex:p.dexId||'DEX',price:match(c,p.baseToken?.address,a)?num(p.priceUsd):null,liquidity:num(p.liquidity?.usd),volume:num(p.volume?.h24),url:poolLink(c,p.pairAddress)}));
+   const p=r.filter(p=>p.chainId===c&&valid(c,p.pairAddress)&&(match(c,p.baseToken?.address,a)||match(c,p.quoteToken?.address,a))).map(p=>({name:(p.baseToken?.symbol||'?')+' / '+(p.quoteToken?.symbol||'?'),dex:p.dexId||'DEX',price:match(c,p.baseToken?.address,a)?positive(p.priceUsd):positive(p.priceUsd)&&positive(p.priceNative)?positive(Number(p.priceUsd)/Number(p.priceNative)):null,liquidity:num(p.liquidity?.usd),volume:num(p.volume?.h24),url:poolLink(c,p.pairAddress)}));
    if(p.length)return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'DEX Screener'};
   }catch{}
   const r=await fetchJSON('https://api.geckoterminal.com/api/v2/networks/'+c+'/tokens/'+a+'/pools');
@@ -82,6 +136,6 @@ const BobAPI=(()=>{
   return {pools:p.sort((a,b)=>(b.liquidity||0)-(a.liquidity||0)).slice(0,8),source:'GeckoTerminal'};
  }
  async function scan(c,a){if(!valid(c,a))throw Error('Enter a valid token address');const [meta,pools]=await Promise.allSettled([supply(c,a),scanPools(c,a)]);return {c,a,meta:meta.status==='fulfilled'?meta.value:null,pools:pools.status==='fulfilled'?pools.value:null}}
- return {CHAINS,coins,match,valid,units,quote,majors,wallet,scan,explorer};
+ return {CHAINS,POOLS,coins,match,valid,units,quote,majors,wallet,scan,explorer};
 })();
 if(typeof module!=='undefined')module.exports=BobAPI;

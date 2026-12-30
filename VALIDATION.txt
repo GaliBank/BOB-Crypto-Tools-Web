@@ -1,6 +1,9 @@
-BOB Crypto Tools 4.1 Web — Validation
-PASS: node --test tests/*.test.cjs (9/9; mocked API and DOM, core, migration and flows).
-PASS: JavaScript syntax, manifest/assets and ZIP checks.
-NOT RUN: Playwright real browser test (Chromium executable not available here).
-NOT VERIFIED: actual device visual layout, live API CORS/uptime, PWA service worker on real browser, GitHub Pages deployment.
-No paid service, live deployment, credentials or blockchain transactions used.
+BOB Crypto Tools 4.2 — 30 December 2026
+
+PASS: JavaScript syntax checks.
+PASS: node --test tests/*.test.cjs — 13 passed, 0 failed.
+Covered: three fixed pool identities and exact matching of token addresses; independent DEX/Gecko fallback; direct-pool fallback; token pair orientation; partial liquidity and volume; zero volume vs missing data; Solana CPMM reference fallback; read-only RPC fallback; public balances and supply; local 4.0/4.1 data retention; currency formatting; calculator; historical samples; language, wallet, scanner, preferences and failure flows.
+PASS: original image assets are unchanged; legacy PWA ID, local storage keys and custom domain remain unchanged.
+LIMITATION: browser smoke test could not launch because the Chromium binary was missing in this execution environment. Mobile/desktop rendering, service-worker upgrade on devices and CORS/live quotes in 4.2 must be checked after publishing.
+EXTERNAL CHECK: GeckoTerminal's indexed PancakeSwap V3 page (crawled yesterday) confirmed BSC pool/token addresses and 0.25% fee. Two Raydium pools previously returned real values in the live 4.1 scanner. Direct live API calls could not be verified in this environment. No fixture prices or liquidity values are used by the production app.
+No deployment, blockchain transactions, native iOS changes, or paid services.

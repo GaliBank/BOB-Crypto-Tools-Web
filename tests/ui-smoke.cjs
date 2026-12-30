@@ -19,12 +19,12 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
- let marketCalls=0,broken=false;
+ let marketCalls=0,broken=false,partial=false;
  await context.route(/https:\/\/(api\.(dexscreener|geckoterminal|coingecko)\.com|(?:bsc|solana)-rpc\.publicnode\.com)/,async route=>{
   const u=new URL(route.request().url()),c=u.hostname.includes('solana')||u.pathname.includes('/solana/')?'solana':'bsc';
-  const p={chainId:c,pairAddress:C[c].pool,baseToken:{address:C[c].contract,symbol:'NAT9481'},quoteToken:{address:C[c].pool,symbol:C[c].native},dexId:'dex',priceUsd:c==='bsc'?'0.00000000007865':'0.00000000007767',liquidity:{usd:2000},volume:{h24:12},priceChange:{h24:1}};
+  const pools=A.POOLS.filter(p=>p.c===c&&(!partial||p.id!=='sol-clmm')).map(p=>({chainId:c,pairAddress:p.address,baseToken:{address:C[c].contract,symbol:'NAT9481'},quoteToken:{address:C[c].wrapped,symbol:C[c].native},dexId:'dex',priceUsd:c==='bsc'?'0.00000000007865':p.id==='sol-clmm'?'0.00000000007767':'0.00000000007655',liquidity:{usd:2000},volume:{h24:12},priceChange:{h24:1}}));
   let data;
-  if(u.hostname.includes('dexscreener')){marketCalls++;data=u.pathname.includes('/pairs/')?{pairs:[p]}:[p]}
+  if(u.hostname.includes('dexscreener')){marketCalls++;data=u.pathname.includes('/pairs/')?{pairs:pools}:pools}
   else if(u.hostname.includes('coingecko'))data=Object.fromEntries(A.coins.map(([id])=>[id,{usd:123,usd_24h_change:1}]));
   else if(u.hostname.includes('geckoterminal'))data={data:[]};
   else {
@@ -45,6 +45,9 @@ const server=http.createServer((req,res)=>{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port);
  await page.getByText('$0.00000000007865',{exact:true}).waitFor();
+ await page.getByText("3/3 pool quotes received",{exact:true}).waitFor();
+ assert.equal(await page.locator(".cards .price").count(),3);
+ await page.getByText("$6,000.00 · 3/3",{exact:true}).waitFor();
  await page.locator('.spread').waitFor();
  assert.equal(await page.locator('.spread').innerText(),'-1.25%');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -55,6 +58,7 @@ const server=http.createServer((req,res)=>{
  assert.match(await page.locator('#calc-result').innerText(),/\$0.07865/);
  await page.locator('#calc-mode').selectOption('usd');await page.locator('#calc-input').fill('1');
  assert.match(await page.locator('#calc-result').innerText(),/NAT9481/);
+ partial=true;await page.locator('[data-action=refresh]').click();await page.getByText('Partial data · 2/3',{exact:true}).waitFor();assert.match(await page.locator('.spread-panel').innerText(),/Raydium CPMM vs/);await page.getByText('$4,000.00 · 2/3',{exact:true}).waitFor();partial=false;await page.locator('[data-action=refresh]').click();await page.getByText('3/3 pool quotes received',{exact:true}).waitFor();
  await page.locator('[data-action=major-star][data-symbol=BTC]').click();
  await page.locator('[data-action=major-filter]').click();
  assert.equal(await page.locator('[data-action=major-star]').count(),1);
@@ -67,7 +71,7 @@ const server=http.createServer((req,res)=>{
  await page.getByText('Last successful check',{exact:false}).last().waitFor();
  await page.locator('[data-page=scanner]').click();
  await page.locator('[data-action=shortcut][data-chain=solana]').click();
- await page.locator('[data-action=favorite]').waitFor();await page.locator('[data-action=favorite]').click();
+ await page.locator('[data-action=favorite]').waitFor();assert.match(await page.locator('main').innerText(),/Raydium CLMM/);assert.match(await page.locator('main').innerText(),/Raydium CPMM/);await page.locator('[data-action=favorite]').click();
  assert.equal(await page.locator('[data-action=scan-fav]').count(),1);
  await page.locator('#language').click();
  assert.equal(await page.locator('html').getAttribute('lang'),'it');
@@ -80,7 +84,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('html').getAttribute('lang'),'it');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bob.web.4.favorites')).length),1);
  await page.locator('[data-page=markets]').click();await page.locator('.price').first().waitFor();
- if(process.env.BOB_SCREENSHOT_DIR){await page.setViewportSize({width:1280,height:900});await page.screenshot({path:process.env.BOB_SCREENSHOT_DIR+'/markets-desktop.png',fullPage:true})}
+ if(process.env.BOB_SCREENSHOT_DIR){await page.setViewportSize({width:1280,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:process.env.BOB_SCREENSHOT_DIR+'/markets-desktop.png',fullPage:true})}
  // Wait for the worker and confirm the application shell remains accessible offline.
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await context.setOffline(true);

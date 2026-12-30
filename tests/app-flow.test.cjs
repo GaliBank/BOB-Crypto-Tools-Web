@@ -23,7 +23,7 @@ test('application flows with mocked DOM and API; retains 4.0 data',async()=>{
  },querySelectorAll:()=>[],addEventListener(){}};
  let broken=false;
  const mock={...A,
-  quote:async c=>{if(broken)throw Error('offline');return {c,price:c==='bsc'?.00000000007865:.00000000007767,liquidity:2000,volume:12,change:1,url:A.explorer(c,A.CHAINS[c].contract,true),source:'Mock',date:Date.now()}},
+  quote:async c=>{if(broken)throw Error('offline');const pools=A.POOLS.filter(p=>p.c===c).map(p=>({...p,price:c==='bsc'?.00000000007865:.00000000007767,liquidity:2000,volume:12,change:1,url:A.explorer(c,A.CHAINS[c].contract,true),source:'Mock',date:Date.now()}));return {...pools[0],reference:pools[0].id,referenceLabel:pools[0].label,pools}},
   majors:async()=>A.coins.map(([,symbol,name])=>({symbol,name,price:123,change:1})),
   wallet:async()=>({nat:'43',native:'2',date:Date.now()}),
   scan:async(c,a)=>({c,a,meta:{supply:'1000',decimals:5},pools:{source:'Mock',pools:[{name:'NAT / SOL',dex:'Mock',url:A.explorer(c,a,true),price:.00000000007767,liquidity:10,volume:2}]}})
@@ -40,7 +40,7 @@ test('application flows with mocked DOM and API; retains 4.0 data',async()=>{
  const set=(type,id,value)=>events['app:'+type]({target:{id,value}});
  await tick();
  assert.match(root.innerHTML,/\$0\.00000000007865/);
- assert.match(root.innerHTML,/-1\.25%/);
+ assert.match(root.innerHTML,/-1\.25%/);assert.match(root.innerHTML,/3\/3 pool quotes received/);assert.match(root.innerHTML,/Raydium CPMM/);assert.match(root.innerHTML,/6,000.00/);
  assert.equal(read('history').length,3);
  go('markets');
  assert.match(node('calc-result').innerHTML,/\$0\.07865/);
